@@ -1,0 +1,35 @@
+digraph binary_tree { rankdir=TB; nodesep=2; splines=line; bgcolor="#D3D3D3"
+	node [shape=record, style="rounded, filled",
+	fillcolor="#497f4c",
+	color="#355E3B",
+	fontcolor="#D3D3D3"];
+	node_0000014036C44120 [label="{ <parent> parent = 0000000000000000 | <self_ptr> self_ptr = 0000014036C44120 | <node_type> node_type = 1 |<node_val> value = 2 | { <left> left_child = 0000014036C44210 | <right> right_child = 0000014036C44270 } }"];
+	node_0000014036C44120:left -> node_0000014036C44210:n [color = "#085338"];
+	node_0000014036C44210 [label="{ <parent> parent = 0000014036C44120 | <self_ptr> self_ptr = 0000014036C44210 | <node_type> node_type = 1 |<node_val> value = 3 | { <left> left_child = 0000014036C440C0 | <right> right_child = 0000014036C44480 } }"];
+	node_0000014036C44210:left -> node_0000014036C440C0:n [color = "#085338"];
+	node_0000014036C440C0 [label="{ <parent> parent = 0000014036C44210 | <self_ptr> self_ptr = 0000014036C440C0 | <node_type> node_type = 2 |<node_val> value = 3.000000 | { <left> left_child = 0000000000000000 | <right> right_child = 0000000000000000 } }", color = "#6d576d", fillcolor = "#937593"];
+	node_0000014036C44210:right -> node_0000014036C44480:n [color = "#620b0b"];
+	node_0000014036C44480 [label="{ <parent> parent = 0000014036C44210 | <self_ptr> self_ptr = 0000014036C44480 | <node_type> node_type = 1 |<node_val> value = 5 | { <left> left_child = 0000014036C44060 | <right> right_child = 0000014036C44660 } }"];
+	node_0000014036C44480:left -> node_0000014036C44060:n [color = "#085338"];
+	node_0000014036C44060 [label="{ <parent> parent = 0000014036C44480 | <self_ptr> self_ptr = 0000014036C44060 | <node_type> node_type = 3 |<node_val> value = 0 | { <left> left_child = 0000000000000000 | <right> right_child = 0000000000000000 } }", color = "#6d576d", fillcolor = "#937593"];
+	node_0000014036C44480:right -> node_0000014036C44660:n [color = "#620b0b"];
+	node_0000014036C44660 [label="{ <parent> parent = 0000014036C44480 | <self_ptr> self_ptr = 0000014036C44660 | <node_type> node_type = 1 |<node_val> value = 2 | { <left> left_child = 0000014036C44300 | <right> right_child = 0000014036C440F0 } }"];
+	node_0000014036C44660:left -> node_0000014036C44300:n [color = "#085338"];
+	node_0000014036C44300 [label="{ <parent> parent = 0000014036C44660 | <self_ptr> self_ptr = 0000014036C44300 | <node_type> node_type = 2 |<node_val> value = 3.000000 | { <left> left_child = 0000000000000000 | <right> right_child = 0000000000000000 } }", color = "#6d576d", fillcolor = "#937593"];
+	node_0000014036C44660:right -> node_0000014036C440F0:n [color = "#620b0b"];
+	node_0000014036C440F0 [label="{ <parent> parent = 0000014036C44660 | <self_ptr> self_ptr = 0000014036C440F0 | <node_type> node_type = 2 |<node_val> value = 1.000000 | { <left> left_child = 0000000000000000 | <right> right_child = 0000000000000000 } }", color = "#6d576d", fillcolor = "#937593"];
+	node_0000014036C44120:right -> node_0000014036C44270:n [color = "#620b0b"];
+	node_0000014036C44270 [label="{ <parent> parent = 0000014036C44120 | <self_ptr> self_ptr = 0000014036C44270 | <node_type> node_type = 1 |<node_val> value = 1 | { <left> left_child = 0000014036C442D0 | <right> right_child = 0000014036C447B0 } }"];
+	node_0000014036C44270:left -> node_0000014036C442D0:n [color = "#085338"];
+	node_0000014036C442D0 [label="{ <parent> parent = 0000014036C44270 | <self_ptr> self_ptr = 0000014036C442D0 | <node_type> node_type = 1 |<node_val> value = 3 | { <left> left_child = 0000014036C443F0 | <right> right_child = 0000014036C44720 } }"];
+	node_0000014036C442D0:left -> node_0000014036C443F0:n [color = "#085338"];
+	node_0000014036C443F0 [label="{ <parent> parent = 0000014036C442D0 | <self_ptr> self_ptr = 0000014036C443F0 | <node_type> node_type = 2 |<node_val> value = 0.000000 | { <left> left_child = 0000000000000000 | <right> right_child = 0000000000000000 } }", color = "#6d576d", fillcolor = "#937593"];
+	node_0000014036C442D0:right -> node_0000014036C44720:n [color = "#620b0b"];
+	node_0000014036C44720 [label="{ <parent> parent = 0000014036C442D0 | <self_ptr> self_ptr = 0000014036C44720 | <node_type> node_type = 3 |<node_val> value = 0 | { <left> left_child = 0000000000000000 | <right> right_child = 0000000000000000 } }", color = "#6d576d", fillcolor = "#937593"];
+	node_0000014036C44270:right -> node_0000014036C447B0:n [color = "#620b0b"];
+	node_0000014036C447B0 [label="{ <parent> parent = 0000014036C44270 | <self_ptr> self_ptr = 0000014036C447B0 | <node_type> node_type = 1 |<node_val> value = 3 | { <left> left_child = 0000014036C44090 | <right> right_child = 0000014036C44690 } }"];
+	node_0000014036C447B0:left -> node_0000014036C44090:n [color = "#085338"];
+	node_0000014036C44090 [label="{ <parent> parent = 0000014036C447B0 | <self_ptr> self_ptr = 0000014036C44090 | <node_type> node_type = 2 |<node_val> value = 2.000000 | { <left> left_child = 0000000000000000 | <right> right_child = 0000000000000000 } }", color = "#6d576d", fillcolor = "#937593"];
+	node_0000014036C447B0:right -> node_0000014036C44690:n [color = "#620b0b"];
+	node_0000014036C44690 [label="{ <parent> parent = 0000014036C447B0 | <self_ptr> self_ptr = 0000014036C44690 | <node_type> node_type = 2 |<node_val> value = 1.000000 | { <left> left_child = 0000000000000000 | <right> right_child = 0000000000000000 } }", color = "#6d576d", fillcolor = "#937593"];
+}

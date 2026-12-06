@@ -1,0 +1,9 @@
+body {
+    background-color: lightgray;
+}
+
+.dump_h3 {
+    font-family: Verdana, Geneva, Tahoma, sans-serif;
+    font-size: 32px;
+    color:darkslategrey;
+}
