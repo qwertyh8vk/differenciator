@@ -2,19 +2,25 @@
 #include <stdio.h>
 
 typedef struct {
-    const char* op;
-    operation   op_enum;
+    const char*  op_str;
+    size_t       op_str_len;
+    my_operator  op_enum;
 } op_arr;
 
 typedef struct {
-    const char* var_str;
-    vars        var_enum;
+    const char*  var_str;
+    size_t       var_str_len;
+    vars         var_enum;
 } var_arr;
 
-char*           restore_preorder(const char* filename, size_t* preorder_string_size);
-void            write_preorder(tree_node* pointer_on_root, FILE* file_pointer);
-tree*           restore_tree_by_preorder(const char* preorder_string, size_t preorder_string_size);
+extern op_arr  operands_array[];
+extern var_arr vars_array[];
 
-tree_node*      create_node(tree* ptr_on_tree, char* buffer);
-potential_error restore_node(tree*  restored_tree, const char* preorder_string, 
-                             size_t preorder_string_size, tree_node* parent, side side);
+extern const uint8_t ops_arr_size;
+extern const uint8_t vars_arr_size;
+
+char*           read_string_from_file(const char* filename, size_t* infix_string_size);
+tree*           restore_tree_by_preorder(const char* infix_string, size_t infix_string_size);
+
+char*           remove_spaces(char* string, size_t string_size);
+potential_error get_file_size(const char* filename, size_t* file_size);

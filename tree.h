@@ -1,17 +1,16 @@
-#include <stdio.h>
 #include <assert.h>
 #include <ctype.h>
-#include <sys/types.h>
-#include <sys/stat.h>
 #include <fcntl.h>
+#include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
-#include <time.h>
 #include <string.h>
-#include <io.h>
-#include <fcntl.h>
-#include <basetsd.h>
-#include <direct.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <time.h>
+#include <unistd.h>
+
+#define ON_DEBUG
 
 #define MAX_SVG_NAMESIZE            128
 #define TERMINAL_MAX_LINE           512
@@ -28,7 +27,7 @@
 
 #define POISON_NODE  (tree_node *)  0xBADBEEF
 
-#define PREORDER_FILENAME "preorder.txt"
+#define INFIX_FILENAME    "infix.txt"
 #define HTML_FILENAME     "tree_dump.html"
 #define CSS_FILENAME      "tree_dump.css"
 #define DOT_FILENAME      "tree_dump.dot"
@@ -42,6 +41,8 @@
 #define DARK_PURPLE       "\033[38;2;85;26;139m"
 #define ORANGE            "\033[38;5;208m"
 #define RESET             "\033[0m"
+
+typedef double TREE_NUM_TYPE;
 
 enum potential_error  {
     OK                     = 0,
@@ -75,61 +76,84 @@ enum side {
 };
 
 enum node_type {
-    INIT_TYPE  = 0,
+    OPERATOR   = 0,
+    CONSTANTA  = 1,
+    VARIABLE   = 2,
 
-    OPERAND    = 1,
-    CONSTANTA  = 2,
-    VARIABLE   = 3,
-
+    INIT_TYPE  = 100,
     DESTR_TYPE = -1,
 };
 
-enum operation {
-    INIT_OP    = 0,
-
-    PLUS       = 1,
-    MINUS      = 2,
-    MUL        = 3,
-    DIV        = 4,
-    POW        = 5,
+enum my_operator : uint8_t {
+    PLUS       = 0,
+    MINUS      = 1,
+    MUL        = 2,
+    DIV        = 3,
+    POW        = 4,
+    LOG        = 5,
+    SIN        = 6, 
+    COS        = 7,
+    TG         = 8,
+    CTG        = 9,
+    LN         = 10,
+    EXP        = 11,
 };
 
-enum vars {
+enum vars : uint8_t {
     X = 0,
     Y = 1,
     Z = 2,
 };
 
+enum destination {
+    GNU   = 0,
+    LATEX = 1,
+};
+
+typedef struct {
+    node_type   node_type_enum;
+    const char* node_type_string;
+} node_type_struct;
+
 typedef union {
-    double    num;
-    int       var;   // индекс переменной (x = 0)
-    operation op;
+    TREE_NUM_TYPE num;
+    const char*   ptr_on_string;
 } union_value;
 
-typedef char TREE_DATA_TYPE;
+typedef union {
+    vars        var_enum;
+    my_operator op_enum;
+} union_enum;
 
 struct tree_node {
-    tree_node*      parent;      // THE_OLDEST у корня
-    tree_node*      left;       
-    tree_node*      right;
+    tree_node*       parent; 
+    tree_node*       left;       
+    tree_node*       right;
 
-    node_type       type;
-    union_value     value;
+    node_type_struct nt_struct;
+    union_value      value;
+    union_enum       node_enum;
 };
 
 struct tree {
-    tree_node*      root;        // NULL если пустое дерево
-
+    tree_node*      root;        
     size_t          size;        
 };
 
-potential_error initialize_tree(tree* ptr_on_tree);
-potential_error destroy_tree(tree** ptr_on_tree);
-potential_error destroy_node(tree* ptr_on_tree, tree_node** ptr_on_node);
+struct trees_arr_struct {
+    tree*   trees_arr;
+    uint8_t capacity;
+    uint8_t size;
+};
 
-tree_node*      create_num(tree* ptr_on_tree,  double    num);
-tree_node*      create_var(tree* ptr_on_tree,  int       var);
-tree_node*      create_op( tree* ptr_on_tree,  operation op);
+extern node_type_struct node_enum_string_table;
+
+potential_error initialize_tree(tree* ptr_on_tree);
+void            destroy_node(tree* ptr_on_tree, tree_node* ptr_on_node);
+
+tree_node*      create_num(tree* ptr_on_tree, TREE_NUM_TYPE num);
+tree_node*      create_var(tree* ptr_on_tree, vars var);
+tree_node*      create_op(tree* ptr_on_tree, my_operator op);
 
 tree_node*      create_common_part(tree* ptr_on_tree);
 
@@ -152,6 +176,10 @@ potential_error find_diff_path();
 void            console_node_dump(tree_node* node);
 void            align_nodes(tree_node** first_node,   tree_node** second_node, 
                             size_t*     first_depth,  size_t*     second_depth);
+
+potential_error no_color_fprintf(tree_node* ptr_on_node, FILE* file_pointer);
+potential_error color_fprintf(tree_node* ptr_on_node, FILE* file_pointer, 
+                              const char* color, const char* fill_color);
 
 size_t          find_node_depth(tree_node* node, size_t tree_size);
 size_t          min(size_t value_1, size_t value_2);
