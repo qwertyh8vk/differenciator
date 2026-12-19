@@ -2,19 +2,21 @@
 #include "tree.h"
 #include "reader.h"
 
-#define FPRINTF_MACROS(datatype, specificator)                                                                                                  \
-    fprintf(file_pointer,                                                                                                                       \
-            "\tnode_%p [label=\"{ <parent> parent = %p | <self_ptr> self_ptr = %p | <node_type> node_type = %s |"                              \
-            "<node_val> value = %" #specificator "| { <left> left_child = %p | <right> right_child = %p } }\"];\n",                            \
-            ptr_on_node, ptr_on_node->parent, ptr_on_node, ptr_on_node->nt_struct.node_type_string,                                             \
+#define SOLO_OP_FUNCS 0x91EBA1CEB91
+
+#define FPRINTF_MACROS(datatype, specificator)                                                                             \
+    fprintf(file_pointer,                                                                                                  \
+            "\tnode_%p [label=\"{ <parent> parent = %p | <self_ptr> self_ptr = %p | <node_type> node_type = %s |"          \
+            "<node_val> value = %" #specificator "| { <left> left_child = %p | <right> right_child = %p } }\"];\n",        \
+            ptr_on_node, ptr_on_node->parent, ptr_on_node, ptr_on_node->nt_struct.node_type_string,                        \
             ptr_on_node->value.datatype, ptr_on_node->left, ptr_on_node->right); 
 
-#define FPRINTF_COLOR_MACROS(datatype, specificator, color, fillcolor)                                                                                                 \
-    fprintf(file_pointer,                                                                                                                                              \
-            "\tnode_%p [label=\"{ <parent> parent = %p | <self_ptr> self_ptr = %p | <node_type> node_type = %s |"                                                      \
-            "<node_val> value = %" #specificator " | { <left> left_child = %p | <right> right_child = %p } }\", "                                                      \
-            "color = \"%s\", fillcolor = \"%s\"];\n",                                                                                                                  \
-            ptr_on_node, ptr_on_node->parent, ptr_on_node, ptr_on_node->nt_struct.node_type_string,                                                                    \
+#define FPRINTF_COLOR_MACROS(datatype, specificator, color, fillcolor)                                                     \
+    fprintf(file_pointer,                                                                                                  \
+            "\tnode_%p [label=\"{ <parent> parent = %p | <self_ptr> self_ptr = %p | <node_type> node_type = %s |"          \
+            "<node_val> value = %" #specificator " | { <left> left_child = %p | <right> right_child = %p } }\", "          \
+            "color = \"%s\", fillcolor = \"%s\"];\n",                                                                      \
+            ptr_on_node, ptr_on_node->parent, ptr_on_node, ptr_on_node->nt_struct.node_type_string,                        \
             ptr_on_node->value.datatype, ptr_on_node->left, ptr_on_node->right, color, fill_color); 
 
 potential_error initialize_tree(tree* ptr_on_tree) {
@@ -182,9 +184,11 @@ potential_error check_tobelinked_node(tree_node* node_to_connect) {
 potential_error dump_node(tree_node* ptr_on_node, FILE* file_pointer) {
     assert(ptr_on_node != NULL && ptr_on_node && POISON_NODE && file_pointer != NULL);
 
-    if (ptr_on_node->parent == THE_OLDEST)                            { node_fprintf(file_pointer, ptr_on_node, "#a37140", "#cc8e50"); }
-    else if (ptr_on_node->left == NULL && ptr_on_node->right == NULL) { node_fprintf(file_pointer, ptr_on_node, "#6d576d", "#937593"); }
-    else                                                              { node_fprintf(file_pointer, ptr_on_node, NULL, NULL);               }
+    
+    if (ptr_on_node->parent == THE_OLDEST)                               { node_fprintf(file_pointer, ptr_on_node, "#a37140", "#cc8e50"); }
+    else if (fabs(ptr_on_node->value.num - SOLO_OP_FUNCS) < 1e-8)        { node_fprintf(file_pointer, ptr_on_node, "#13245f", "#253c91"); }
+    else if (ptr_on_node->left == NULL && ptr_on_node->right == NULL)    { node_fprintf(file_pointer, ptr_on_node, "#6d576d", "#937593"); }
+    else                                                                 { node_fprintf(file_pointer, ptr_on_node, NULL, NULL);               }
 
     if (ptr_on_node->left != NULL) {
         fprintf(file_pointer, "\tnode_%p:left -> node_%p:n [color = \"#085338\"];\n", ptr_on_node, ptr_on_node->left);

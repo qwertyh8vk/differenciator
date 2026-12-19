@@ -15,10 +15,10 @@ tree_node* full_parse(const char* infix_string, size_t ps_length) {
     s.string[ps_length] = '\0';
 
     potential_error init_tree_st = initialize_tree(s.tree);
-    printf(YELLOW "init_tree_st: <%d>\n" RESET, init_tree_st);
+    PRINTF(YELLOW "init_tree_st: <%d>\n" RESET, init_tree_st);
 
     tree_node* root = expr(&s);
-    if (root == NULL) { printf("root = NULL\n"); abort(); }
+    if (root == NULL) { PRINTF("root = NULL\n"); abort(); }
 
     return root;
 }
@@ -110,7 +110,7 @@ tree_node* degree(sstruct* s) {
 
     tree_node* factor_returned_us = factor(s);
     assert(factor_returned_us != NULL);
-    printf(DARK_PURPLE "degree: factor_returned_us <%c>\n" RESET, s->string[s->index]);
+    PRINTF(DARK_PURPLE "degree: factor_returned_us <%c>\n" RESET, s->string[s->index]);
 
     if (s->string[s->index] == '^') {
         s->index++; // съели ^
@@ -147,21 +147,21 @@ tree_node* factor(sstruct* s) {
         return root_of_expr;
     }
 
-    printf(RED "if skipped: мы не встретили <(>\n" RESET);
+    PRINTF(RED "if skipped: мы не встретили <(>\n" RESET);
     tree_node* created_node = (tree_node *)calloc(1, sizeof(tree_node));
 
     int offset = 0;
 
     find_status math_func = search_in_math_funcs(s, &created_node, &offset);
-    if (math_func == FOUND) { printf(RED "found in FUNCS!\n" RESET); return created_node; }
+    if (math_func == FOUND) { PRINTF(RED "found in FUNCS!\n" RESET); return created_node; }
 
-    printf(BLUE "насколько мы сдвинулись по индексу " 
+    PRINTF(BLUE "насколько мы сдвинулись по индексу " 
                 "в функции search_in_math_funcs (наш offset): <%d>\n" RESET, offset);
 
     find_status oper = search_in_vars(s, &created_node, &offset);
-    if (oper == FOUND) { printf(RED "found in OPER!\n" RESET); return created_node; }
+    if (oper == FOUND) { PRINTF(RED "found in OPER!\n" RESET); return created_node; }
 
-    printf(BLUE "насколько мы сдвинулись по индексу " 
+    PRINTF(BLUE "насколько мы сдвинулись по индексу " 
                 "в функции search_in_vars (наш offset): <%d>\n" RESET, offset);
 
     search_for_num(s, &created_node);
@@ -176,11 +176,11 @@ find_status search_in_math_funcs(sstruct* s, tree_node** node, int* offset) {
     sscanf(s->string + s->index, "%3[^^*/+-(]%n", read_operator, offset);
 
     for (int i = 0; i < MAX_FUNC_LEN + 1; i++) {
-        printf(GREEN "<%c> " RESET, read_operator[i]);
+        PRINTF(GREEN "<%c> " RESET, read_operator[i]);
     }
 
-    printf("ПРЯМО В search_in_math_funcs: offset: <%d>\n", *offset);
-    printf("\n");
+    PRINTF("ПРЯМО В search_in_math_funcs: offset: <%d>\n", *offset);
+    PRINTF("\n");
 
     for (uint8_t i = 0; i < ops_arr_size; i++) {
         if (strncmp(read_operator, operands_array[i].op_str, operands_array[i].op_str_len) == 0) {
@@ -200,7 +200,7 @@ find_status search_in_math_funcs(sstruct* s, tree_node** node, int* offset) {
     
                 case PLUS: case MINUS:
                 case MUL:  case DIV:
-                case POW:  default:     printf(RED "Необработанный случай search_in_math_funcs\n" RESET);
+                case POW:  default:     PRINTF(RED "Необработанный случай search_in_math_funcs\n" RESET);
                                         abort();
             }
         }
@@ -217,8 +217,7 @@ void binary_func_parse(sstruct* s, tree_node** node) {
     log_exp = expr(s);
     assert(log_exp != NULL);
 
-    assert(s->string[s->index] == ')');
-    s->index++; // съели )
+    printf(BLUE "<%c> AND <%s>\n" RESET, s->string[s->index], s->string + s->index);
     assert(s->string[s->index] == ',');
     s->index++; // схавали ,
 
@@ -253,11 +252,11 @@ find_status search_in_vars(sstruct* s, tree_node** node, int* offset) {
 
     sscanf(s->string + s->index, "%2[^^*/+-(]%n", read_var, offset);
     for (int i = 0; i < MAX_VAR_LEN + 1; i++) {
-        printf(PURPLE "<%c> " RESET, read_var[i]);
+        PRINTF(PURPLE "<%c> " RESET, read_var[i]);
     }
-    printf("\n");
+    PRINTF("\n");
 
-    printf("ПРЯМО В search_in_vars: offset: <%d>\n", *offset);
+    PRINTF("ПРЯМО В search_in_vars: offset: <%d>\n", *offset);
 
     for (uint8_t i = 0; i < vars_arr_size; i++) {
         if (strncmp(read_var, vars_array[i].var_str, vars_array[i].var_str_len) == 0) {
@@ -281,7 +280,7 @@ void search_for_num(sstruct* s, tree_node** node) {
     *node = create_num(s->tree, num);
     assert(*node != NULL);
 
-    printf("endptr: <%s> && s->string: <%s>\n", end_ptr, s->string + s->index);
-    printf("skipped amount: <%zu>\n", (size_t)(end_ptr - (s->string + s->index)));
+    PRINTF("endptr: <%s> && s->string: <%s>\n", end_ptr, s->string + s->index);
+    PRINTF("skipped amount: <%zu>\n", (size_t)(end_ptr - (s->string + s->index)));
     s->index += (size_t)(end_ptr - (s->string + s->index)); // съели число
 }

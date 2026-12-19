@@ -4,19 +4,19 @@
 #define  MAX_VAR_LEN  2
 
 #ifdef   ON_DEBUG                                                                                
-#define  OTLADKA_PRO(COLOR, func)                                                                \
-    static int e = 1;                                                                            \
-    for (int i = 0; i < e * 8; i++) {                                                            \
-        printf(COLOR "-");                                                                       \
-    }                                                                                            \
-    printf("> " #func " итерация: %d\n", e);                                                     \
-    printf(#func " index state: <%c>, <%s>\n" RESET, s->string[s->index], s->string + s->index); \
-    getchar();                                                                                   \
-    e++;                                                                                         
+    #define  OTLADKA_PRO(COLOR, func)                                                                \
+        static int e = 1;                                                                            \
+        for (int i = 0; i < e * 8; i++) {                                                            \
+            printf(COLOR "-");                                                                       \
+        }                                                                                            \
+        printf("> " #func " итерация: %d\n", e);                                                     \
+        printf(#func " index state: <%c>, <%s>\n" RESET, s->string[s->index], s->string + s->index); \
+        getchar();                                                                                   \
+        e++;                                                                                         
 #endif
 
 #ifndef  ON_DEBUG
-#define  OTLADKA_PRO(COLOR, func) 
+    #define  OTLADKA_PRO(COLOR, func) 
 #endif
 
 typedef struct {

@@ -3,29 +3,6 @@
 // TODO - оптимизатор
 // TODO - запись рекурсивным спуском
 
-//   +
-// x    *
-//    y   /
-//      i   j
-/**  
- * 
- * simplify()
- * for 67 times: // while size doesn't chnage:
- *      constant_folding();
- *      simple_arithmetic_simplication();
- *      complex_arithmetic_simplication();
-*/
-/*
-    0 + - ^ * / f / под вопросом
-    1 ^ * f
-
-    ///////////
-
-    f + - * ^ 0 !!!! f / 0 abort
-    f * ^ / 1
-*/
-// \frac{  } {  }
-
 #include "tree.h"
 #include "reader.h"
 #include "differ.h"
@@ -33,44 +10,92 @@
 #include <math.h>
 #include <time.h>
 
+// #define SPEED_MODE
+
+#ifdef SPEED_MODE
+    #define GEN_LATEX(...) 
+#endif
+
+#ifndef SPEED_MODE
+    #define GEN_LATEX(...) gen_latex(__VA_ARGS__)
+#endif
+
 int main() {
     size_t infix_string_size = 0;
     uint32_t dump_counter = 0;
+
     const char* infix_string_ns = remove_spaces(read_string_from_file(INFIX_FILENAME, 
-                                                   &infix_string_size), 
-                                                   infix_string_size);
+                                                &infix_string_size), 
+                                                infix_string_size);
+
     if (infix_string_ns == NULL) { return -1; }
     printf(RED "infix_string: <%s>\n" RESET, infix_string_ns);
 
     tree* restored_equation = restore_tree_by_preorder(infix_string_ns, infix_string_size);
     printf(GREEN "restored_tree: <%p>\n\n" RESET, restored_equation);
 
-    trees_arr_struct* taylor = taylor_series(restored_equation, 7);
+    trees_arr_struct* taylor = taylor_series(restored_equation, TAYLOR_ACCURACY);
 
-    for (uint8_t i = 0; i < taylor->size; i++) 
+    for (uint8_t i = 0; i < taylor->size - 3; i++) 
     { dump_dot_get_html(&(taylor->trees_arr[i]), &dump_counter); }
 
-    potential_error dl_status = gnu_latex_dump("gnu.txt", "latex.txt", taylor);
-    printf(BLUE "dl_status: <%d>\n\n" RESET, dl_status);
+    potential_error dl_status = gnu_latex_dump("latex.txt", taylor, LATEX);
+    printf(BLUE "хуй: <%d>\n\n" RESET, dl_status);
 
-    gnu_latex_dump("gnu.txt", "latex.txt", taylor);
-    gen_latex("differenciator.tex", "latex.txt", taylor->size);
+    // --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- //
 
-    char** strings_array_gnu = (char **)calloc(taylor->size, sizeof(char*));
-    size_t gnu_infix_string_length = 0;
+    GEN_LATEX("differenciator.tex", "latex.txt", 2);
 
-    fill_strings_array(strings_array_gnu, read_string_from_file("gnu.txt", &gnu_infix_string_length), gnu_infix_string_length, taylor->size);
+    double exp_point = 1.0;
+    wrap_in_number(taylor, exp_point);
+    gnu_latex_dump("gnu.txt", taylor, GNU);
 
-    for (int i = 0; i < taylor->size; i++) {
-        printf("строка массива номер [%d], [%s]\n", i, strings_array_gnu[i]);
-        getchar();
+    char** ptr_on_derivs = (char **)calloc(taylor->size, sizeof(char *));
+    fill_ptr_on_derivs_arr(ptr_on_derivs, "gnu.txt", taylor->size);
+    printf(PURPLE "размер Тейлора: <%hhu>\n" RESET, taylor->size);
+
+    return generate_taylor_script(ptr_on_derivs, taylor->size, exp_point);
+}
+
+int generate_taylor_script(char** strings_array, uint8_t string_array_length, double expansion_point) {   
+    mkdir("gnu_graphics", 0755);
+
+    FILE* script_file = fopen("gnu_graphics/plot.gp", "w");
+    if (script_file == NULL) { printf(RED "gen_gnuplot: file not openned\n" RESET); return -1; }
+
+    fprintf(script_file, "set terminal png size 1440, 1080\n");
+    fprintf(script_file, "set output 'gnu_graphics/func_graph.png'\n");
+    fprintf(script_file, "set xrange [0.3:2.5]\n");
+    fprintf(script_file, "set yrange [0:5]\n");
+    fprintf(script_file, "set samples 2400\n");
+    fprintf(script_file, "set grid\n");
+    fprintf(script_file, "a = %lf\n", expansion_point);
+
+    for (size_t order = 0; order < string_array_length; order++) {
+        fprintf(script_file, "f%zu(x) = %s\n", order, strings_array[order]);
     }
 
-    return gen_gnuplot(strings_array_gnu, "0", taylor->size);
+    fprintf(script_file, "taylor(x) = ");
+
+    for (size_t order = 0; order < string_array_length; order++) {
+        const char* separator = "BLUDODNYA";
+
+        if (order == 0) { separator = "";    }
+        else            { separator = " + "; }
+
+        fprintf(script_file, "%sf%zu(a)*(x-a)**%zu", separator, order, order);
+    }
+
+    fprintf(script_file, "\ntangent(x) = f0(a) + f1(a)*(x-a)\n");
+    fprintf(script_file, "set label "" at %lf, tangent(%lf) point pt 6 ps 1.75 lc rgb \"red\"\n", expansion_point, expansion_point);
+    fprintf(script_file, "plot f0(x) title 'f(x)', taylor(x) title 'Taylor', tangent(x) title 'KasalO4KA'\n");
+    fclose(script_file);
+
+    return system("gnuplot gnu_graphics/plot.gp");
 }
 
 tree_node* make_op(tree* ptr_on_tree, my_operator op, tree_node* left, tree_node* right) {
-    printf(RED "OP'ка которую мы получили: <%d>\n" RESET, op);    
+    PRINTF(RED "OP'ка которую мы получили: <%d>\n" RESET, op);    
 
     assert(ptr_on_tree != NULL);
     assert(left        != NULL);
@@ -88,7 +113,7 @@ tree_node* make_op(tree* ptr_on_tree, my_operator op, tree_node* left, tree_node
 }
 
 tree_node* differ(tree* ptr_on_tree, tree_node* ptr_on_orig_root) {
-    printf(DARK_PURPLE "ptr_on_orig_root: <%p>\n" RESET, ptr_on_orig_root);
+    PRINTF(DARK_PURPLE "ptr_on_orig_root: <%p>\n" RESET, ptr_on_orig_root);
 
     assert(ptr_on_tree      != NULL);
     assert(ptr_on_orig_root != NULL);
@@ -221,6 +246,89 @@ potential_error dump_dot_get_html(tree* ptr_on_tree, uint32_t* counter) {
     return make_html_status;
 }
 
+potential_error wrap_in_number(trees_arr_struct* trees_array, double expansion_point) {
+    for (uint8_t i = 2; i < trees_array->size; i++) {
+        tree* ptr_on_tree = &(trees_array->trees_arr[i]);
+        assert(ptr_on_tree != NULL);
+
+        bool changed = false;
+        do {
+            changed = false;
+            ptr_on_tree->root = variable_substitution(ptr_on_tree, ptr_on_tree->root, &changed, expansion_point);
+            ptr_on_tree->root->parent = THE_OLDEST;
+        } while (changed);
+    }
+
+    return OK;
+}
+
+tree_node* variable_substitution(tree* ptr_on_tree, tree_node* ptr_on_node, bool* changed, double expansion_point) {
+    assert(ptr_on_node != NULL);
+
+    if (ptr_on_node->nt_struct.node_type_enum == OPERATOR) { 
+        ptr_on_node->left = variable_substitution(ptr_on_tree, ptr_on_node->left, changed, expansion_point); 
+        ptr_on_node->left->parent = ptr_on_node;
+
+        ptr_on_node->right = variable_substitution(ptr_on_tree, ptr_on_node->right, changed, expansion_point);
+        ptr_on_node->right->parent = ptr_on_node;
+
+        return constant_calculating(ptr_on_tree, ptr_on_node, changed);
+    }
+
+    else if (ptr_on_node->nt_struct.node_type_enum == CONSTANTA) { return ptr_on_node; }
+
+    else if (ptr_on_node->nt_struct.node_type_enum == VARIABLE)  {         
+        tree_node* constanta = create_num(ptr_on_tree, expansion_point);
+        PRINTF("destroy node #variable_substitution\n");                    
+        destroy_node(ptr_on_tree, ptr_on_node);
+        *changed = true;
+
+        return constanta;  
+    }
+
+    else { printf(RED "Да, аборты это грех, но variable_substitution попал именно сюда\n" RESET); abort(); }
+}
+
+tree_node* constant_calculating(tree* ptr_on_tree, tree_node* ptr_on_node, bool* changed) {
+    assert(ptr_on_tree != NULL && ptr_on_node != NULL);
+
+    switch (ptr_on_node->node_enum.op_enum) {
+        case PLUS:  return binary_funcs_common_part(ptr_on_tree, ptr_on_node, changed, sum);
+        case MINUS: return binary_funcs_common_part(ptr_on_tree, ptr_on_node, changed, sub);
+        case MUL:   return binary_funcs_common_part(ptr_on_tree, ptr_on_node, changed, mul);
+        case DIV:   return binary_funcs_common_part(ptr_on_tree, ptr_on_node, changed, division);
+        case POW:   return binary_funcs_common_part(ptr_on_tree, ptr_on_node, changed, power);
+        case LOG:   return binary_funcs_common_part(ptr_on_tree, ptr_on_node, changed, logariphm);
+
+        case SIN:   return unary_funcs_calc(ptr_on_tree, ptr_on_node, changed, sinus);    
+        case COS:   return unary_funcs_calc(ptr_on_tree, ptr_on_node, changed, cosinus);   
+        case TG:    return unary_funcs_calc(ptr_on_tree, ptr_on_node, changed, tangens);    
+        case CTG:   return unary_funcs_calc(ptr_on_tree, ptr_on_node, changed, cotangens);
+        case LN:    return unary_funcs_calc(ptr_on_tree, ptr_on_node, changed, ln);    
+        case EXP:   return unary_funcs_calc(ptr_on_tree, ptr_on_node, changed, exponent);
+
+        default:
+                    printf(RED "constant_folding: branch default\n" RESET);
+                    abort();
+    }
+}
+
+tree_node* unary_funcs_calc(tree* ptr_on_tree, tree_node* ptr_on_node, bool* changed, 
+                            TREE_NUM_TYPE (* func)(TREE_NUM_TYPE value)) 
+{
+    assert(fabs(ptr_on_node->right->value.num - SOLO_OP_FUNCS) < EPSILON);        
+
+    // printf(RED "пишет unary_funcs_calc с гетчаром: что выдаст функция: <%lf>\n", func(ptr_on_node->left->value.num));
+    // getchar();
+
+    tree_node* constanta = create_num(ptr_on_tree, func(ptr_on_node->left->value.num));
+    PRINTF("destroy node #unary_funcs_calc\n");                    
+    destroy_node(ptr_on_tree, ptr_on_node);
+    *changed = true;
+
+    return constanta;                                                        
+}
+
 potential_error optimize_tree(tree* ptr_on_tree) {
     assert(ptr_on_tree != NULL);
     bool changed = false;
@@ -278,7 +386,6 @@ tree_node* constant_folding(tree* ptr_on_tree, tree_node* ptr_on_node, bool* cha
             case LOG:   return binary_funcs_common_part(ptr_on_tree, ptr_on_node, changed, logariphm);
 
             // -|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|
-            // -|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|
 
             case SIN:   return unary_funcs_common_part(ptr_on_tree, ptr_on_node, 0, 0, changed);    
             case COS:   return unary_funcs_common_part(ptr_on_tree, ptr_on_node, 0, 1, changed);   
@@ -329,7 +436,7 @@ tree_node* binary_funcs_common_part(tree* ptr_on_tree, tree_node* ptr_on_node, b
     TREE_NUM_TYPE num = func((ptr_on_node->left)->value.num, (ptr_on_node->right)->value.num); 
     tree_node* constanta = create_num(ptr_on_tree, num); 
 
-    printf("destroy node #1\n");                                           
+    PRINTF("destroy node #1\n");                                           
     destroy_node(ptr_on_tree, ptr_on_node); 
 
     *changed = true;                                                                                    
@@ -416,6 +523,8 @@ bool nodes_equal(tree_node* node_a, tree_node* node_b) {
     return true;
 }
 
+// -|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|
+
 TREE_NUM_TYPE sum(TREE_NUM_TYPE value_a, TREE_NUM_TYPE value_b) {
     return value_a + value_b;
 }
@@ -444,6 +553,34 @@ TREE_NUM_TYPE logariphm(TREE_NUM_TYPE value_a, TREE_NUM_TYPE value_b) {
     return log(value_b) / log(value_a);
 }
 
+TREE_NUM_TYPE sinus(TREE_NUM_TYPE value) {
+    return sin(value);
+}
+
+TREE_NUM_TYPE cosinus(TREE_NUM_TYPE value) {
+    return cos(value);
+}
+
+TREE_NUM_TYPE tangens(TREE_NUM_TYPE value) {
+    return tan(value);
+}
+
+TREE_NUM_TYPE cotangens(TREE_NUM_TYPE value) {
+    assert(fabs(value - 0) > EPSILON);
+
+    return (cos(value) / sin(value));
+}
+
+TREE_NUM_TYPE ln(TREE_NUM_TYPE value) {
+    assert(value > 0);
+
+    return log(value);
+}
+
+TREE_NUM_TYPE exponent(TREE_NUM_TYPE value) {
+    return exp(value);
+}
+
 // -|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|-|
 
 tree_node* unary_funcs_common_part(tree* ptr_on_tree, tree_node* ptr_on_node, 
@@ -453,7 +590,7 @@ tree_node* unary_funcs_common_part(tree* ptr_on_tree, tree_node* ptr_on_node,
 
     if (fabs(ptr_on_node->left->value.num - to_be_optimized_val) < EPSILON) {    
         tree_node* constanta = create_num(ptr_on_tree, ret_val);
-        printf("destroy node #2\n");                    
+        PRINTF("destroy node #2\n");                    
         destroy_node(ptr_on_tree, ptr_on_node);
         *changed = true;
 
@@ -489,7 +626,7 @@ tree_node* keep_alive(tree* ptr_on_tree, tree_node* ptr_on_node, side our_side) 
     }
 
     assert(node != NULL);
-    printf("destroy node #3\n");   
+    PRINTF("destroy node #3\n");   
     destroy_node(ptr_on_tree, ptr_on_node);
 
     return node;
@@ -514,7 +651,7 @@ tree_node* const_zero_left(tree* ptr_on_tree, tree_node* ptr_on_node, bool* chan
         case DIV:
         case MUL: {
             tree_node* constanta = create_num(ptr_on_tree, 0); 
-            printf("destroy node #4\n");                                              
+            PRINTF("destroy node #4\n");                                              
             destroy_node(ptr_on_tree, ptr_on_node);   
             *changed = true;
 
@@ -547,7 +684,7 @@ tree_node* const_one_left(tree* ptr_on_tree, tree_node* ptr_on_node, bool* chang
 
         case POW: {
             tree_node* constanta = create_num(ptr_on_tree, 1);
-            printf("destroy node #5\n");                                               
+            PRINTF("destroy node #5\n");                                               
             destroy_node(ptr_on_tree, ptr_on_node);   
             *changed = true;
                                                                     
@@ -581,7 +718,7 @@ tree_node* const_zero_right(tree* ptr_on_tree, tree_node* ptr_on_node, bool* cha
 
         case MUL: {
             tree_node* constanta = create_num(ptr_on_tree, 0);      
-            printf("destroy node #6\n");                                         
+            PRINTF("destroy node #6\n");                                         
             destroy_node(ptr_on_tree, ptr_on_node);   
             *changed = true;
 
@@ -590,7 +727,7 @@ tree_node* const_zero_right(tree* ptr_on_tree, tree_node* ptr_on_node, bool* cha
 
         case POW: {
             tree_node* constanta = create_num(ptr_on_tree, 1);  
-            printf("destroy node #7\n");                                             
+            PRINTF("destroy node #7\n");                                             
             destroy_node(ptr_on_tree, ptr_on_node);   
             *changed = true;
                                                                     

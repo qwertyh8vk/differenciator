@@ -1,6 +1,7 @@
 #include <assert.h>
 #include <ctype.h>
 #include <fcntl.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -10,7 +11,9 @@
 #include <time.h>
 #include <unistd.h>
 
-#define ON_DEBUG
+#define TAYLOR_ACCURACY 5
+
+// #define ON_DEBUG
 
 #define MAX_SVG_NAMESIZE            128
 #define TERMINAL_MAX_LINE           512

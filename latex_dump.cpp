@@ -2,8 +2,6 @@
 #include "latex_dump.h"
 #include "reader.h"
 
-#define MAX_EQUATION_LENGTH 2048
-
 const char* phrases[] = {
     "Рассмотрим вот такое исходное выражение:",
     "Это тебе блять не в Мирыч сходить! Как это тейлорить? Да вот так:",
@@ -19,11 +17,16 @@ const char* phrases[] = {
 
 const uint8_t phrases_size = sizeof(phrases) / sizeof(phrases[0]);
 
-potential_error gnu_latex_dump(const char* gnu_filename, const char* latex_filename, trees_arr_struct* trees_arr) {
-    assert(latex_filename != NULL && gnu_filename != NULL && trees_arr != NULL);
+potential_error gnu_latex_dump(const char* filename, trees_arr_struct* trees_arr, destination dest) {
+    assert(filename != NULL && trees_arr != NULL);
 
-    execute_dump(gnu_filename,   trees_arr, GNU);
-    execute_dump(latex_filename, trees_arr, LATEX);
+    switch(dest) {
+        case GNU:   execute_dump(filename, trees_arr, GNU);   break;
+        case LATEX: execute_dump(filename, trees_arr, LATEX); break;
+        default:
+            printf(YELLOW "gnu_latex_dump: unknown dest\n" RESET);
+            abort();
+    }
 
     return OK;
 }
@@ -224,61 +227,63 @@ void write_equation_in_common(FILE* file, tree_node* node, int need) {
     if (wrap) fputs(")", file);
 }
 
+// void gen_latex(const char* latex_name, const char* equations_filename, uint8_t trees_amount) {
+//     assert(equations_filename != NULL && latex_name != NULL);
+//     FILE* file = fopen(latex_name, "w");
+
+//     char* ptr_on_derivs[TAYLOR_ACCURACY + 1] = {};
+//     // заполнил массив указателей на производные
+
+//     fill_ptr_on_derivs_arr(ptr_on_derivs, equations_filename);
+
+//     gen_latex_header(file);
+//     gen_latex_body(file, ptr_on_derivs, trees_amount);
+
+//     fclose(file);
+// }
+
+
 char** gen_latex(const char* latex_name, const char* equations_filename, uint8_t trees_amount) {
     assert(equations_filename != NULL && latex_name != NULL);
-
-    size_t infix_string_size = 0;
     FILE* file = fopen(latex_name, "w");
 
-    // прочитал ТУПО ВСË, что было в файле! количество прочитанных байт сохранили
-    char* all_equations = read_string_from_file(equations_filename, &infix_string_size);
+    char** ptr_on_derivs = (char **)calloc(trees_amount, sizeof(char *));
+    // заполнил массив указателей на производные
 
-    // закаллокать массив указателей на строки, количество строк = размер trees_arr_size
-    char** strings_array = (char **)calloc(trees_amount, sizeof(char *));
+    fill_ptr_on_derivs_arr(ptr_on_derivs, equations_filename, trees_amount);
 
-    // заполнить массив strings_array
-    fill_strings_array(strings_array, all_equations, infix_string_size, trees_amount);
-
-    // задампить (для начала с одной и той же строкой) (потому что у нас есть массив всех уравнений)
     gen_latex_header(file);
-    gen_latex_body(file, strings_array, trees_amount);
+    gen_latex_body(file, ptr_on_derivs, trees_amount);
 
     fclose(file);
 
-    return strings_array;
+    return ptr_on_derivs;
 }
 
-void fill_strings_array(char** strings_array, char* all_equations, 
-                        size_t original_string_size, uint8_t strings_array_size) 
-{
-    assert(strings_array != NULL && all_equations != NULL);
+void fill_ptr_on_derivs_arr(char** ptr_on_derivs, const char* equations_filename, uint8_t trees_amount) {
+    size_t infix_string_size = 0;
 
-    char   equation[MAX_EQUATION_LENGTH] =  {};
-    int    symbols_read = 0;
-    size_t parsed = 0;
+    char* all_equations = read_string_from_file(equations_filename, &infix_string_size);
+    char* in_input_ptr = all_equations;
 
-    // все проблемсы будут вот здесеньки
-    for (uint8_t i = 0; i < strings_array_size && parsed < original_string_size; i++) {
-        symbols_read = 0;
-        int res = sscanf(all_equations, "%2047[^\n]%n", equation, &symbols_read);
-        if (res == EOF) { break; }
+    char* buffer = (char *)calloc(infix_string_size + 1, sizeof(char));
+    assert(buffer != NULL);
+    char* in_buffer_ptr = buffer;
 
-        strings_array[i] = (char *)calloc((size_t)symbols_read + 1, sizeof(char));
-        if (!strings_array[i]) { abort(); }
-        memcpy(strings_array[i], equation, (size_t)symbols_read);
-        strings_array[i][symbols_read] = '\0';
+    int derivs_index = 0;
 
-        parsed += (size_t)symbols_read;
-        all_equations += symbols_read;
+    ptr_on_derivs[derivs_index++] = buffer;
 
-        assert(*all_equations == '\n' || *all_equations == '\0');
-
-        // перешагиваем через ёбанный слешн
-        if (*all_equations == '\n') {
-            all_equations++;
-            parsed++;
+    for(; *in_input_ptr != '\0'; in_input_ptr++) {
+        if (*in_input_ptr == '\n') {
+            *in_buffer_ptr++ = '\0';
+            if (derivs_index < trees_amount) { ptr_on_derivs[derivs_index++] = in_buffer_ptr; }
         }
+
+        else { *in_buffer_ptr++ = *in_input_ptr; }
     }
+
+    *in_buffer_ptr = '\0';
 }
 
 void gen_latex_header(FILE* file) {
@@ -351,40 +356,4 @@ void gen_latex_body(FILE* file, char** strings_array, uint8_t strings_array_size
                   "\\end{figure}\n");
 
     fprintf(file, "\\end{document}");
-}
-
-int gen_gnuplot(char** strings_array, const char* expansion_point, uint8_t string_array_length) {
-    assert(strings_array != NULL);
-
-    mkdir("gnu_graphics", 0755);
-
-    FILE *script_file = fopen("gnu_graphics/plot.gp", "w");
-    if (script_file == NULL) { printf(RED "gen_gnuplot: file not openned\n" RESET); return -1; }
-
-    fprintf(script_file, "set terminal png size 800, 600\n");
-    fprintf(script_file, "set output 'gnu_graphics/func_graph.png'\n");
-    fprintf(script_file, "set xrange [-5:5]\n");
-    fprintf(script_file, "set samples 1200\n");
-    fprintf(script_file, "set grid\n");
-    fprintf(script_file, "a = 1.0*(%s)\n", expansion_point);
-
-    for (size_t order = 0; order < string_array_length; order++) {
-        fprintf(script_file, "f%zu(x) = %s\n", order, strings_array[order]);
-    }
-
-    fprintf(script_file, "taylor(x) = ");
-    for (size_t order = 0; order < string_array_length; order++) {
-        const char* separator = "\0";
-        if (order == 0) { separator = "";    }
-        else            { separator = " + "; }
-        fprintf(script_file, "%sf%zu(a)*(x-a)**%zu", separator, order, order);
-    }
-
-    fprintf(script_file, "\n");
-    fprintf(script_file, "tangent(x) = f0(a) + f1(a)*(x-a)\n");
-    fprintf(script_file, "plot f0(x) title 'f(x)', taylor(x) title 'Taylor', tangent(x) title 'Kasatelnaya'\n");
-
-    fclose(script_file);
-
-    return system("gnuplot gnu_graphics/plot.gp");
 }
