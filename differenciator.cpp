@@ -40,14 +40,14 @@ int main() {
     { dump_dot_get_html(&(taylor->trees_arr[i]), &dump_counter); }
 
     potential_error dl_status = gnu_latex_dump("latex.txt", taylor, LATEX);
-    printf(BLUE "хуй: <%d>\n\n" RESET, dl_status);
+    printf(BLUE "MEOW: <%d>\n\n" RESET, dl_status);
 
     // --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- //
 
     GEN_LATEX("differenciator.tex", "latex.txt", 2);
 
     double exp_point = 1.0;
-    wrap_in_number(taylor, exp_point);
+    // wrap_in_number(taylor, exp_point);
     gnu_latex_dump("gnu.txt", taylor, GNU);
 
     char** ptr_on_derivs = (char **)calloc(taylor->size, sizeof(char *));
